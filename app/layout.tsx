@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { clubName } from "@/components/site/navigation";
 import ClubApp from "@/components/club-app";
+import { PwaRegistration } from "@/components/features/pwa/pwa-registration";
 import { PwaSplash } from "@/components/features/pwa/pwa-splash";
 import "@fontsource-variable/inter";
 import "./globals.css";
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
         className="bg-white antialiased"
       >
+        <PwaRegistration />
         <PwaSplash />
         <ClubApp>{children}</ClubApp>
       </body>

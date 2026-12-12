@@ -6,6 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: clubName,
     short_name: "RRS Badminton",
     description: "Pengelolaan latihan dan keuangan klub badminton",
+    id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -20,6 +20,8 @@ export function InstallAppSheet({
 }) {
   const [installPrompt, setInstallPrompt] =
     useState<InstallPromptEvent | null>(null);
+  const [installing, setInstalling] = useState(false);
+  const [installError, setInstallError] = useState(false);
   const [installed, setInstalled] = useState(() => {
     if (typeof window === "undefined") return false;
     return (
@@ -47,15 +49,23 @@ export function InstallAppSheet({
   }, []);
 
   const install = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice.outcome === "accepted") {
-      setInstalled(true);
-      onClose();
-      onToast("Aplikasi berhasil dipasang");
-    }
+    if (!installPrompt || installing) return;
+    setInstalling(true);
+    setInstallError(false);
     setInstallPrompt(null);
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+        onClose();
+        onToast("Aplikasi berhasil dipasang");
+      }
+    } catch {
+      setInstallError(true);
+    } finally {
+      setInstalling(false);
+    }
   };
 
   if (!open) return null;
@@ -88,17 +98,19 @@ export function InstallAppSheet({
           <div className="mt-6 rounded-2xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-700">
             Aplikasi sudah terpasang di perangkat ini.
           </div>
-        ) : installPrompt ? (
+        ) : installPrompt || installing ? (
           <Button
             type="button"
             onClick={install}
+            disabled={installing}
             className="mt-6 h-12 w-full gap-2"
           >
-            <Download size={20} /> Pasang sekarang
+            <Download size={20} /> {installing ? "Membuka pemasangan…" : "Pasang sekarang"}
           </Button>
         ) : null}
 
-        <div className="mt-6 grid gap-3">
+        {installError && <p role="status" className="mt-4 text-center text-sm text-slate-600">Gunakan menu browser untuk memasang aplikasi.</p>}
+        {!installed && <div className="mt-6 grid gap-3">
           <Instruction
             icon={<AndroidIcon />}
             title="Android (Chrome)"
@@ -109,7 +121,12 @@ export function InstallAppSheet({
             title="iPhone (Safari)"
             text='Ketuk Bagikan, lalu pilih “Tambahkan ke Layar Utama” dan tekan Tambah.'
           />
-        </div>
+          <Instruction
+            icon={<Download size={23} />}
+            title="Komputer"
+            text='Di Chrome atau Edge, pilih ikon pasang di bilah alamat atau menu aplikasi. Di Safari untuk Mac, pilih File lalu Tambahkan ke Dock.'
+          />
+        </div>}
       </section>
     </div>
   );
