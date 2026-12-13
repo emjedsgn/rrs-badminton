@@ -548,7 +548,6 @@ export default function ClubApp({ children }: { children: ReactNode }) {
         onInstall={() => setSheet("install")}
         isAdmin={canEdit}
         onAdmin={() => isAdmin ? logoutAdmin() : requireAdmin(() => setSheet(null))}
-        onCreate={createSession}
       />
       <ClubPageContext.Provider value={pages}>
         <main className={`club-content mx-auto w-full flex-1 text-slate-900 ${pathname === "/" ? "" : "max-w-[1280px] px-5 py-9 sm:px-8 sm:py-14"}`}>

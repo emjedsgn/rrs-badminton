@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Download, LockKeyhole, Menu, Plus, UserRoundCheck, X } from "lucide-react";
+import { Download, LockKeyhole, Menu, UserRoundCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { clubName, clubPages } from "./navigation";
 
@@ -16,13 +16,12 @@ const links = [
 ];
 
 export function SiteHeader({
-  pathname, isAdmin, onAdmin, onInstall, onCreate,
+  pathname, isAdmin, onAdmin, onInstall,
 }: {
   pathname: string;
   isAdmin: boolean;
   onAdmin: () => void;
   onInstall: () => void;
-  onCreate: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const adminLabel = isAdmin ? "Keluar dari mode admin" : "Login admin";
@@ -77,11 +76,6 @@ export function SiteHeader({
             </Button>
           </nav>
           <div className="flex shrink-0 items-center gap-1.5">
-            {isAdmin && pathname === "/" && (
-              <Button type="button" variant="ghost" size="icon" aria-label="Tambah latihan" title="Tambah latihan" onClick={onCreate} className="hover:bg-slate-100 hover:text-slate-900">
-                <Plus />
-              </Button>
-            )}
             <Button type="button" variant="ghost" size="icon" aria-label="Pasang aplikasi" title="Pasang aplikasi" onClick={onInstall} className="hidden hover:bg-slate-100 hover:text-slate-900 sm:inline-flex">
               <Download />
             </Button>
