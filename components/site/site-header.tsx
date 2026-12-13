@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Download, LockKeyhole, Menu, UserRoundCheck, X } from "lucide-react";
+import { Download, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { clubName, clubPages } from "./navigation";
 
@@ -24,8 +24,6 @@ export function SiteHeader({
   onInstall: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const adminLabel = isAdmin ? "Keluar dari mode admin" : "Login admin";
-  const AdminIcon = isAdmin ? UserRoundCheck : LockKeyhole;
 
   const isCurrent = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
 
@@ -79,8 +77,8 @@ export function SiteHeader({
             <Button type="button" variant="ghost" size="icon" aria-label="Pasang aplikasi" title="Pasang aplikasi" onClick={onInstall} className="hidden hover:bg-slate-100 hover:text-slate-900 sm:inline-flex">
               <Download />
             </Button>
-            <Button type="button" variant="ghost" size="icon" aria-label={adminLabel} title={adminLabel} onClick={onAdmin} className="hover:bg-slate-100 hover:text-slate-900">
-              <AdminIcon />
+            <Button type="button" variant="secondary" onClick={onAdmin} className="h-11 bg-slate-100 px-3">
+              {isAdmin ? "Logout" : "Login"}
             </Button>
             <Button type="button" variant="ghost" size="icon" aria-label={open ? "Tutup menu" : "Buka menu"} aria-expanded={open} aria-controls="club-navigation" onClick={() => setOpen(!open)} className="hover:bg-slate-100 hover:text-slate-900 lg:hidden">
               {open ? <X /> : <Menu />}
