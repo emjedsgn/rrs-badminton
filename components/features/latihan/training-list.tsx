@@ -20,7 +20,7 @@ export function TrainingList({ data, sessions }: { data: ClubData; sessions: Clu
                 {formatDate(session.date, { month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}
               </span>
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug text-slate-600">
-                {session.time} · {session.venue}
+                {session.venue}
                 <span className={`rounded-full px-2 text-xs font-semibold ${session.type === "Rabuan" ? "bg-[#bad5fa] text-[#08397c]" : "bg-[#fbabb966] text-[#94031d]"}`}>{session.type}</span>
               </span>
               <span className="mt-1 block text-xs text-slate-600 sm:hidden">{session.participantIds.length} Peserta</span>

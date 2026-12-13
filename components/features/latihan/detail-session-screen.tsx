@@ -108,7 +108,7 @@ export function DetailSessionScreen({
             <div>
               <h2 className="text-2xl leading-tight font-semibold tracking-tight">{session.venue}</h2>
               <p className="mt-1 text-sm text-slate-600">
-                {formatDate(session.date, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })} · {session.time} WIB
+                {formatDate(session.date, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}
               </p>
             </div>
             <span className={`rounded-full px-3 py-1 text-xs font-semibold ${session.type === "Rabuan" ? "bg-blue-100 text-blue-950" : "bg-rose-100 text-rose-900"}`}>

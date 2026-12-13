@@ -20,7 +20,7 @@ export function LatihanView({ data, filter, setFilter, canEdit, onCreate }: {
     .sort((a, b) => sessionDateTime(b) - sessionDateTime(a));
   return (
     <>
-      <PageHeading title="Jadwal latihan" description="Waktu, lokasi, dan detail latihan Rabuan dan Sabtuan." action={
+      <PageHeading title="Jadwal latihan" description="Tanggal, lokasi, dan detail latihan Rabuan dan Sabtuan." action={
         canEdit && <Button type="button" onClick={onCreate} className="min-h-11 px-4"><Plus aria-hidden="true" /> Tambah Latihan</Button>
       } />
       <div className="py-5">
