@@ -4,6 +4,10 @@ export function cupStageName(round: string) {
   return round === "Perempat Final" ? "Group Stage" : round;
 }
 
+export function isCupGroupStage(match: CupMatch) {
+  return cupStageName(match.round) === "Group Stage";
+}
+
 export function cupRoundLayout(cupMatches: CupMatch[]) {
   const rounds = new Map<string, CupMatch[]>();
   for (const match of cupMatches) {
@@ -91,7 +95,10 @@ export function cupRoundWinner(round: CupRoundScore): "home" | "away" | null {
 }
 
 export function recordCupRound(match: CupMatch, result: CupRoundScore, homeId: string, awayId: string) {
+  const groupStage = isCupGroupStage(match);
+  const winsRequired = groupStage ? 1 : 2;
   const rounds = [...(match.roundScores ?? []).filter((item) => item.round !== result.round), result]
+    .filter((item) => !groupStage || item.round === 1)
     .sort((a, b) => a.round - b.round);
   let homeWins = 0;
   let awayWins = 0;
@@ -102,13 +109,13 @@ export function recordCupRound(match: CupMatch, result: CupRoundScore, homeId: s
     const winner = cupRoundWinner(round);
     if (winner === "home") homeWins += 1;
     if (winner === "away") awayWins += 1;
-    if (homeWins === 2 || awayWins === 2) break;
+    if (homeWins === winsRequired || awayWins === winsRequired) break;
   }
 
   return {
     roundScores,
     activeRound: roundScores.some((round) => round.round === result.round) ? result.round : roundScores.at(-1)?.round,
     score: `${homeWins}–${awayWins}`,
-    winnerId: homeWins === 2 ? homeId : awayWins === 2 ? awayId : undefined,
+    winnerId: homeWins === winsRequired ? homeId : awayWins === winsRequired ? awayId : undefined,
   };
 }

@@ -7,7 +7,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { ArrowLeft, Check, Maximize, Minimize, Minus, Plus, RotateCcw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { clubPages } from "@/components/site/navigation";
-import { cupRoundWinner, recordCupRound, cupRoundLayout, resolveCupMatches, updateCupMatch } from "@/lib/cup-bracket";
+import { cupRoundWinner, isCupGroupStage, recordCupRound, cupRoundLayout, resolveCupMatches, updateCupMatch } from "@/lib/cup-bracket";
 import type { CupData, CupMatch, CupRoundScore, ScoreboardTheme } from "@/lib/types";
 
 const scoreboardThemes = {
@@ -46,8 +46,9 @@ export function CupGame({ cup, matchId, canEdit, onSave }: {
   };
   const home = sideName(homeName, match?.homeFrom);
   const away = sideName(awayName, match?.awayFrom);
-  const rounds = match?.roundScores ?? [];
-  const activeRound = match?.activeRound ?? rounds.at(-1)?.round ?? 1;
+  const groupStage = match ? isCupGroupStage(match) : false;
+  const rounds = (match?.roundScores ?? []).filter((round) => !groupStage || round.round === 1);
+  const activeRound = groupStage ? 1 : match?.activeRound ?? rounds.at(-1)?.round ?? 1;
   const sets = confirmedSets(rounds);
   const saveMatchSettings = (changes: Pick<CupMatch, "activeRound" | "scoreboardTheme">, announce = false) => {
     onSave({
@@ -162,7 +163,7 @@ export function CupGame({ cup, matchId, canEdit, onSave }: {
       </header>
       {match ? (
       <div className="p-4 sm:p-8">
-        <GameRounds match={match} roundNumber={activeRound} home={home} away={away} sets={sets}
+        <GameRounds match={match} groupStage={groupStage} roundNumber={activeRound} home={home} away={away} sets={sets}
           onSelectRound={(round) => {
             if (round !== activeRound) saveMatchSettings({ activeRound: round });
           }}
@@ -220,7 +221,8 @@ function getRoundScore(match: CupMatch, round: number): CupRoundScore {
   return { round, home: Number(legacy?.[1] ?? 0), away: Number(legacy?.[2] ?? 0), winner: null };
 }
 
-function GameRounds({ match, roundNumber, home, away, sets, colorPicker, onSelectRound, onSave }: {
+function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPicker, onSelectRound, onSave }: {
+  groupStage: boolean;
   sets: { home: number; away: number };
   roundNumber: number;
   onSelectRound: (round: number) => void;
@@ -241,7 +243,7 @@ function GameRounds({ match, roundNumber, home, away, sets, colorPicker, onSelec
           <fieldset>
             <legend className="mb-2 text-sm font-medium sm:text-base">Round</legend>
             <div className="flex gap-1 sm:gap-2">
-              {[1, 2, 3].map((round) => (
+              {(groupStage ? [1] : [1, 2, 3]).map((round) => (
                 <Button key={round} type="button" variant={roundNumber === round ? "default" : "outline"}
                   size="icon-lg" aria-label={`Round ${round}`} aria-pressed={roundNumber === round} disabled={round === 3 && !thirdRoundAvailable}
                   onClick={() => onSelectRound(round)} className={`size-11 rounded-full text-base font-bold sm:size-14 sm:text-xl ${roundNumber === round ? "" : "border-slate-200 bg-slate-50"}`}>
