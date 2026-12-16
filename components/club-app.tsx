@@ -564,7 +564,7 @@ export default function ClubApp({ children }: { children: ReactNode }) {
       } catch {
         return cup;
       }
-    }, data.cup ?? EMPTY_CUP), canEdit, onSave: saveCup, onGameChange: updateCupGame },
+    }, data.cup ?? EMPTY_CUP), canEdit, onSave: saveCup, onGameChange: updateCupGame, gameSavePending: pendingCupChanges.length > 0 },
   };
 
   if (matchId && !isAdmin) {

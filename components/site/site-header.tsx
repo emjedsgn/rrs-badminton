@@ -40,9 +40,9 @@ export function SiteHeader({
             <Button type="button" variant="secondary" onClick={onAdmin} className="h-11 rounded-full bg-slate-100 px-4">
               {isAdmin ? "Keluar" : "Login"}
             </Button>
-            <Button type="button" onClick={onInstall} aria-label="Pasang aplikasi"
-              className="h-11 gap-2 bg-[#c92346] px-4 hover:bg-[#a91e3b]">
-              <Download aria-hidden="true" /> Pasang
+            <Button type="button" size="icon-lg" onClick={onInstall} aria-label="Pasang aplikasi" title="Pasang aplikasi"
+              className="size-11 bg-[#c92346] hover:bg-[#a91e3b]">
+              <Download aria-hidden="true" />
             </Button>
           </nav>
         </header>
@@ -71,9 +71,10 @@ export function SiteHeader({
             })}
           </nav>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Button type="button" aria-label="Pasang aplikasi" onClick={() => { setOpen(false); onInstall(); }}
-              className="h-11 gap-2 bg-[#c92346] px-3 hover:bg-[#a91e3b]">
-              <Download aria-hidden="true" /> Pasang
+            <Button type="button" size="icon-lg" aria-label="Pasang aplikasi" title="Pasang aplikasi"
+              onClick={() => { setOpen(false); onInstall(); }}
+              className="size-11 bg-[#c92346] hover:bg-[#a91e3b]">
+              <Download aria-hidden="true" />
             </Button>
             <Button type="button" variant="secondary" onClick={onAdmin} className="h-11 bg-slate-100 px-3">
               {isAdmin ? "Logout" : "Login"}

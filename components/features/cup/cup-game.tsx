@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
-import { ArrowLeft, Check, Maximize, Minimize, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowLeft, Check, Maximize, Minimize, Minus, Plus, RefreshCw, RotateCcw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { clubPages } from "@/components/site/navigation";
 import { cupRoundWinner, getCupRoundScore, isCupGroupStage, recordCupRound, cupRoundLayout, resolveCupMatches, updateCupMatch } from "@/lib/cup-bracket";
@@ -17,10 +17,11 @@ const scoreboardThemes = {
 
 type RoundChange = (score: CupRoundScore) => CupRoundScore;
 
-export function CupGame({ cup, matchId, canEdit, onGameChange }: {
+export function CupGame({ cup, matchId, canEdit, onGameChange, gameSavePending }: {
   cup: CupData;
   matchId: string;
   canEdit: boolean;
+  gameSavePending: boolean;
   onGameChange: (change: (cup: CupData) => CupData, announce?: boolean) => void;
 }) {
   const [fullscreenError, setFullscreenError] = useState("");
@@ -176,6 +177,7 @@ export function CupGame({ cup, matchId, canEdit, onGameChange }: {
       {match ? (
       <div className="p-4 sm:p-8">
         <GameRounds match={match} groupStage={groupStage} roundNumber={activeRound} home={home} away={away} sets={sets}
+          gameSavePending={gameSavePending}
           onSelectRound={(round) => {
             if (round !== activeRound) saveMatchSettings({ activeRound: round });
           }}
@@ -229,8 +231,9 @@ function isThirdRoundAvailable(match: CupMatch) {
   return match.score === "1–1" || Boolean(match.roundScores?.some((item) => item.round === 3));
 }
 
-function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPicker, onSelectRound, onSave }: {
+function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPicker, onSelectRound, onSave, gameSavePending }: {
   groupStage: boolean;
+  gameSavePending: boolean;
   sets: { home: number; away: number };
   roundNumber: number;
   onSelectRound: (round: number) => void;
@@ -245,7 +248,7 @@ function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPic
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         {onSave ? (
           <fieldset>
             <legend className="mb-2 text-sm font-medium sm:text-base">Round</legend>
@@ -262,6 +265,10 @@ function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPic
         ) : (
           <p className="text-sm font-semibold text-slate-600">Round {roundNumber}</p>
         )}
+        <Button type="button" variant="outline" size="icon-lg" aria-label="Muat ulang skor" title="Muat ulang skor"
+          className="hidden size-11 sm:inline-flex" disabled={gameSavePending} onClick={() => window.location.reload()}>
+          <RefreshCw aria-hidden="true" className="size-5" />
+        </Button>
         {colorPicker}
       </div>
       <section aria-label="Skor" className="mt-6 sm:mt-8">

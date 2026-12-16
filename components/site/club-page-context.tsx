@@ -15,7 +15,10 @@ type ClubPageProps = {
   trainingDetail: Omit<ComponentProps<typeof DetailSessionScreen>, "session"> & { session?: Session; ready: boolean };
   finance: ComponentProps<typeof PengeluaranView>;
   members: ComponentProps<typeof AnggotaView>;
-  cup: ComponentProps<typeof CupView> & { onGameChange: (change: (cup: CupData) => CupData, announce?: boolean) => void };
+  cup: ComponentProps<typeof CupView> & {
+    onGameChange: (change: (cup: CupData) => CupData, announce?: boolean) => void;
+    gameSavePending: boolean;
+  };
 };
 
 export const ClubPageContext = createContext<ClubPageProps | null>(null);
