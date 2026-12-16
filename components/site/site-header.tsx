@@ -40,9 +40,9 @@ export function SiteHeader({
             <Button type="button" variant="secondary" onClick={onAdmin} className="h-11 rounded-full bg-slate-100 px-4">
               {isAdmin ? "Keluar" : "Login"}
             </Button>
-            <Button type="button" size="icon-lg" onClick={onInstall} aria-label="Pasang aplikasi"
-              className="size-11 rounded-full bg-[#c92346] hover:bg-[#a91e3b]">
-              <Image src="/home-design/download.svg" alt="" width={16} height={16} />
+            <Button type="button" onClick={onInstall} aria-label="Pasang aplikasi"
+              className="h-11 gap-2 bg-[#c92346] px-4 hover:bg-[#a91e3b]">
+              <Download aria-hidden="true" /> Pasang
             </Button>
           </nav>
         </header>
@@ -54,7 +54,7 @@ export function SiteHeader({
         <div className="mx-auto flex min-h-16 max-w-[1280px] items-center gap-2 px-4 sm:gap-4 sm:px-8">
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined} onClick={() => setOpen(false)} className="mr-auto inline-flex min-w-0 items-center gap-2.5 font-semibold tracking-tight">
             <Image src="/rrs-logo.png" alt="" width={36} height={36} className="shrink-0" />
-            <span className="text-sm sm:text-base">{clubName}</span>
+            <span className="text-sm leading-tight max-[374px]:sr-only sm:text-base">{clubName}</span>
           </Link>
           <nav
             id="club-navigation"
@@ -69,12 +69,10 @@ export function SiteHeader({
                 </Link>
               );
             })}
-            <Button type="button" variant="ghost" onClick={() => { setOpen(false); onInstall(); }} className="justify-start px-3 text-slate-700 hover:bg-slate-100 hover:text-slate-900 sm:hidden">
-              <Download /> Pasang aplikasi
-            </Button>
           </nav>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Button type="button" variant="secondary" aria-label="Pasang aplikasi" onClick={onInstall} className="hidden h-11 gap-2 bg-slate-100 px-3 sm:inline-flex">
+            <Button type="button" aria-label="Pasang aplikasi" onClick={() => { setOpen(false); onInstall(); }}
+              className="h-11 gap-2 bg-[#c92346] px-3 hover:bg-[#a91e3b]">
               <Download aria-hidden="true" /> Pasang
             </Button>
             <Button type="button" variant="secondary" onClick={onAdmin} className="h-11 bg-slate-100 px-3">
