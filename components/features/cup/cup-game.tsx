@@ -11,9 +11,21 @@ import { cupRoundWinner, getCupRoundScore, isCupGroupStage, recordCupRound, cupR
 import type { CupData, CupMatch, CupRoundScore, ScoreboardTheme } from "@/lib/types";
 
 const scoreboardThemes = {
-  blue: { label: "Blue", background: "bg-[#0c3874]", awayBackground: "bg-[#082b5c]", cupLogo: "/scoreboard-veteran-cup-red.png", shuttlecock: "bg-[#F74262]" },
-  red: { label: "Brand Red", background: "bg-[#D93253]", awayBackground: "bg-[#A02040]", cupLogo: "/scoreboard-veteran-cup-blue.png", shuttlecock: "bg-yellow-300" },
-} satisfies Record<ScoreboardTheme, { label: string; background: string; awayBackground: string; cupLogo: string; shuttlecock: string }>;
+  blue: {
+    label: "Blue",
+    background: "bg-[#0c3874]",
+    awayBackground: "bg-[#082b5c]",
+    foreground: "text-white",
+    cupLogo: "/scoreboard-veteran-cup-red.png",
+  },
+  red: {
+    label: "Sky Blue",
+    background: "bg-[#AFD4FD]",
+    awayBackground: "bg-[#A4CBF6]",
+    foreground: "text-[#042A5E]",
+    cupLogo: "/scoreboard-veteran-cup-blue.png",
+  },
+} satisfies Record<ScoreboardTheme, { label: string; background: string; awayBackground: string; foreground: string; cupLogo: string }>;
 
 type RoundChange = (score: CupRoundScore) => CupRoundScore;
 
@@ -85,9 +97,9 @@ export function CupGame({ cup, matchId, canEdit, onGameChange, gameSavePending }
 
     const score = getCupRoundScore(match, activeRound);
     const visibleSets = rounds.some((round) => round.round === 1 && cupRoundWinner(round)) ? sets : undefined;
-    const controlClass = "size-11 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:ring-blue-200 [&_svg]:size-6";
+    const controlClass = `size-11 bg-transparent text-inherit hover:text-inherit [&_svg]:size-6 ${theme === "red" ? "hover:bg-[#042A5E]/10 focus-visible:ring-[#042A5E]" : "hover:bg-white/10 focus-visible:ring-blue-200"}`;
     return (
-      <section className={`flex h-dvh flex-col overflow-hidden pt-3 font-sans text-white sm:pt-4 ${colors.background}`} aria-labelledby="live-round">
+      <section className={`flex h-dvh flex-col overflow-hidden pt-3 font-sans sm:pt-4 ${colors.background} ${colors.foreground}`} aria-labelledby="live-round">
         <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 px-4 sm:gap-4 sm:px-8 lg:px-14">
           <Image src="/scoreboard-rrs-club.png" alt="RRS Badminton Club" width={504} height={504} unoptimized
             className="h-auto w-[clamp(2rem,min(11vw,8dvh),5rem)]" />
@@ -125,7 +137,7 @@ export function CupGame({ cup, matchId, canEdit, onGameChange, gameSavePending }
             className="h-auto w-[clamp(2rem,min(11vw,8dvh),5rem)]" />
         </header>
         {fullscreenError && <p role="status" className="mt-2 px-4 text-right text-sm sm:px-8 lg:px-14">{fullscreenError}</p>}
-        <dl aria-live="polite" aria-atomic="true" className="mt-2 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-2 gap-x-2 divide-y divide-white/25 [container-type:size] sm:gap-x-8">
+        <dl aria-live="polite" aria-atomic="true" className="mt-2 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-2 gap-x-2 divide-y divide-current/25 [container-type:size] sm:gap-x-8">
           {[{ side: "home", name: home, score: score.home, sets: visibleSets?.home }, { side: "away", name: away, score: score.away, sets: visibleSets?.away }].map((team) => (
             <div key={team.side} className={`col-span-3 grid min-h-0 grid-cols-subgrid items-center px-4 py-1 sm:px-8 lg:px-14 ${team.side === "away" ? colors.awayBackground : ""}`}>
               <dt className="flex min-w-0 items-center gap-2 wrap-anywhere text-[min(clamp(1.625rem,5.4vw,6.5rem),13cqh)] leading-tight font-bold sm:gap-4">
@@ -137,7 +149,7 @@ export function CupGame({ cup, matchId, canEdit, onGameChange, gameSavePending }
               <dd className="@container min-w-0 text-right leading-none font-bold lining-nums tabular-nums [--shuttle-size:min(clamp(1.75rem,6vw,6rem),25cqh)] [--marker-space:calc(var(--shuttle-size)+1rem)] [--score-size:min(clamp(4.25rem,23vw,28rem),calc(50cqh-0.75rem))] md:max-xl:[--marker-space:0px] md:max-xl:[--score-size:min(clamp(4.25rem,28vw,28rem),calc(50cqh-var(--shuttle-size)-0.75rem))] md:max-xl:[--shuttle-size:clamp(1.75rem,5svh,3.5rem)]">
                 <span className="inline-flex items-center gap-2 sm:gap-4 md:max-xl:flex-col md:max-xl:gap-0">
                   {score.lastScoringSide === team.side ? (
-                    <span role="img" aria-label="Poin terakhir" className={`size-[var(--shuttle-size)] shrink-0 mask-[url(/shuttlecock.svg)] mask-contain mask-center mask-no-repeat md:max-xl:order-last ${colors.shuttlecock}`} />
+                    <span role="img" aria-label="Poin terakhir" className="size-[var(--shuttle-size)] shrink-0 bg-[#E23150] mask-[url(/shuttlecock.svg)] mask-contain mask-center mask-no-repeat md:max-xl:order-last" />
                   ) : (
                     <span aria-hidden="true" className="hidden size-[var(--shuttle-size)] md:max-xl:order-last md:max-xl:block" />
                   )}
@@ -149,10 +161,10 @@ export function CupGame({ cup, matchId, canEdit, onGameChange, gameSavePending }
             </div>
           ))}
         </dl>
-        <footer className={`flex shrink-0 justify-center border-t border-white/20 px-4 py-2 sm:px-8 lg:px-14 ${colors.awayBackground}`}>
+        <footer className={`flex shrink-0 justify-center border-t border-current/20 px-4 py-2 sm:px-8 lg:px-14 ${colors.awayBackground}`}>
           <Image src="/cup-sponsors.png" width={3652} height={245} unoptimized
             alt="Ternak Raket, Ultras, Allia Tour, Ayam Goreng Balai Kota, Rumah Gigi Keluarga, Badminkids, dan Nana"
-            className="h-auto max-h-[9dvh] w-full max-w-5xl object-contain" />
+            className={`h-auto max-h-[9dvh] w-full max-w-5xl object-contain ${theme === "red" ? "brightness-0 opacity-80" : ""}`} />
         </footer>
       </section>
     );
@@ -265,9 +277,10 @@ function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPic
         ) : (
           <p className="text-sm font-semibold text-slate-600">Round {roundNumber}</p>
         )}
-        <Button type="button" variant="outline" size="icon-lg" aria-label="Muat ulang skor" title="Muat ulang skor"
-          className="hidden size-11 sm:inline-flex" disabled={gameSavePending} onClick={() => window.location.reload()}>
+        <Button type="button" variant="outline" title="Muat ulang skor"
+          className="hidden h-11 gap-2 px-3 sm:inline-flex" disabled={gameSavePending} onClick={() => window.location.reload()}>
           <RefreshCw aria-hidden="true" className="size-5" />
+          Refresh
         </Button>
         {colorPicker}
       </div>
