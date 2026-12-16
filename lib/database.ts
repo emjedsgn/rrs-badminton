@@ -10,10 +10,12 @@ export type LiveCupUpdate = { cup: CupData; version: string };
 export const databaseEnabled = Boolean(url && key);
 const client = databaseEnabled ? createClient(url!, key!) : null;
 
-let lastRemoteVersion: string | null = null;
-let saveQueue: Promise<void> = Promise.resolve();
+type ClubSnapshot = { data: ClubData; version: string };
+type CupChange = (cup: CupData) => CupData;
+let remoteSnapshot: ClubSnapshot | null = null;
+let saveQueue: Promise<unknown> = Promise.resolve();
 
-export async function loadClubData(signal: AbortSignal): Promise<ClubData | null> {
+async function readClubSnapshot(signal: AbortSignal): Promise<ClubSnapshot | null> {
   if (!client) return null;
   const { data, error } = await client
     .from("club_state")
@@ -23,8 +25,12 @@ export async function loadClubData(signal: AbortSignal): Promise<ClubData | null
     .maybeSingle();
   signal.throwIfAborted();
   if (error) throw error;
-  lastRemoteVersion = data?.updated_at ?? null;
-  return data ? (data.data as ClubData) : null;
+  return data ? { data: data.data as ClubData, version: data.updated_at } : null;
+}
+
+export async function loadClubData(signal: AbortSignal): Promise<ClubData | null> {
+  remoteSnapshot = await readClubSnapshot(signal);
+  return remoteSnapshot?.data ?? null;
 }
 
 export async function loadLiveCup(signal: AbortSignal): Promise<LiveCupUpdate | null> {
@@ -43,28 +49,72 @@ export async function loadLiveCup(signal: AbortSignal): Promise<LiveCupUpdate | 
   return { cup: cup as unknown as CupData, version: data.updated_at };
 }
 
-async function persistClubData(value: ClubData, nextVersion: string): Promise<void> {
-  if (!client) return;
-  if (isEmptyData(value)) throw new Error("EMPTY_DATA_BLOCKED");
-  if (!lastRemoteVersion) throw new Error("REMOTE_NOT_LOADED");
-
-  const { data, error } = await client
-    .from("club_state")
-    .update({ data: value, updated_at: nextVersion })
-    .eq("id", "default")
-    .eq("updated_at", lastRemoteVersion)
-    .select("updated_at")
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error("REMOTE_DATA_CHANGED");
-  lastRemoteVersion = data.updated_at;
+export function subscribeToLiveCup(onChange: () => void) {
+  if (!client) return () => {};
+  const channel = client.channel("cup-live-revision")
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "cup_live_revision", filter: "id=eq.default" }, onChange)
+    .subscribe((status) => { if (status === "SUBSCRIBED") onChange(); });
+  return () => { void client.removeChannel(channel); };
 }
 
-export function saveClubData(value: ClubData, version: string): Promise<void> {
-  const snapshot = structuredClone(value);
-  const task = saveQueue
-    .catch(() => undefined)
-    .then(() => persistClubData(snapshot, version));
+async function updateClubData(change: (data: ClubData) => ClubData): Promise<ClubSnapshot> {
+  if (!client) throw new Error("DATABASE_DISABLED");
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const signal = AbortSignal.timeout(8000);
+    const before = remoteSnapshot ?? await readClubSnapshot(signal);
+    if (!before) throw new Error("REMOTE_NOT_LOADED");
+    const updated = change(before.data);
+    if (updated === before.data) return before;
+    if (isEmptyData(updated)) throw new Error("EMPTY_DATA_BLOCKED");
+    const version = new Date(Math.max(Date.now(), Date.parse(before.version) + 1)).toISOString();
+    const { data, error } = await client
+      .from("club_state")
+      .update({ data: updated, updated_at: version })
+      .eq("id", "default")
+      .eq("updated_at", before.version)
+      .select("updated_at")
+      .abortSignal(signal)
+      .maybeSingle();
+    if (error) throw error;
+    if (data) {
+      remoteSnapshot = { data: updated, version: data.updated_at };
+      return remoteSnapshot;
+    }
+    // A different device wrote first. Apply the same operation to its committed state.
+    remoteSnapshot = null;
+  }
+  throw new Error("REMOTE_DATA_CHANGED");
+}
+
+function queueSave(change: (data: ClubData) => ClubData) {
+  const task = saveQueue.catch(() => undefined).then(() => updateClubData(change));
   saveQueue = task;
   return task;
+}
+
+function sortedJson(value: unknown) {
+  return JSON.stringify(value, (_, item: unknown) =>
+    item !== null && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => left.localeCompare(right)))
+      : item,
+  );
+}
+
+export function saveClubData(previous: ClubData, next: ClubData) {
+  const keys = (Object.keys(next) as (keyof ClubData)[]).filter((key) => previous[key] !== next[key]);
+  return queueSave((latest) => {
+    if (keys.some((key) => sortedJson(previous[key]) !== sortedJson(latest[key]))) {
+      throw new Error("REMOTE_DATA_CHANGED");
+    }
+    return { ...latest, ...Object.fromEntries(keys.map((key) => [key, next[key]])) };
+  });
+}
+
+export async function saveCupChange(change: CupChange): Promise<LiveCupUpdate> {
+  const saved = await queueSave((latest) => {
+    if (!latest.cup) throw new Error("CUP_NOT_FOUND");
+    const cup = change(latest.cup);
+    return cup === latest.cup ? latest : { ...latest, cup };
+  });
+  return { cup: saved.data.cup!, version: saved.version };
 }

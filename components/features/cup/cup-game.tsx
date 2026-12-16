@@ -7,7 +7,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { ArrowLeft, Check, Maximize, Minimize, Minus, Plus, RotateCcw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { clubPages } from "@/components/site/navigation";
-import { cupRoundWinner, isCupGroupStage, recordCupRound, cupRoundLayout, resolveCupMatches, updateCupMatch } from "@/lib/cup-bracket";
+import { cupRoundWinner, getCupRoundScore, isCupGroupStage, recordCupRound, cupRoundLayout, resolveCupMatches, updateCupMatch } from "@/lib/cup-bracket";
 import type { CupData, CupMatch, CupRoundScore, ScoreboardTheme } from "@/lib/types";
 
 const scoreboardThemes = {
@@ -15,11 +15,13 @@ const scoreboardThemes = {
   red: { label: "Brand Red", background: "bg-[#D93253]", awayBackground: "bg-[#A02040]", cupLogo: "/scoreboard-veteran-cup-blue.png", shuttlecock: "bg-yellow-300" },
 } satisfies Record<ScoreboardTheme, { label: string; background: string; awayBackground: string; cupLogo: string; shuttlecock: string }>;
 
-export function CupGame({ cup, matchId, canEdit, onSave }: {
+type RoundChange = (score: CupRoundScore) => CupRoundScore;
+
+export function CupGame({ cup, matchId, canEdit, onGameChange }: {
   cup: CupData;
   matchId: string;
   canEdit: boolean;
-  onSave: (cup: CupData, announce?: boolean) => void;
+  onGameChange: (change: (cup: CupData) => CupData, announce?: boolean) => void;
 }) {
   const [fullscreenError, setFullscreenError] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
@@ -51,18 +53,28 @@ export function CupGame({ cup, matchId, canEdit, onSave }: {
   const activeRound = groupStage ? 1 : match?.activeRound ?? rounds.at(-1)?.round ?? 1;
   const sets = confirmedSets(rounds);
   const saveMatchSettings = (changes: Pick<CupMatch, "activeRound" | "scoreboardTheme">, announce = false) => {
-    onSave({
-      ...cup,
-      matches: cup.matches.map((item) => item.id === matchId ? { ...item, ...changes } : item),
+    onGameChange((current) => {
+      if (!current.matches.some((item) => item.id === matchId)) throw new Error("CUP_MATCH_CHANGED");
+      return {
+        ...current,
+        matches: current.matches.map((item) => item.id === matchId ? { ...item, ...changes } : item),
+      };
     }, announce);
   };
-  const saveRound = (result: CupRoundScore) => {
-    if (!match) return;
-    const changes = recordCupRound(match, result, homeId, awayId);
-    onSave({
-      ...cup,
-      matches: updateCupMatch(cup.matches, matchId, changes, cup.knockout),
-    }, false);
+  const saveRound = (change: RoundChange) => {
+    onGameChange((current) => {
+      const latest = current.matches.find((item) => item.id === matchId);
+      const participants = resolveCupMatches(current.matches, current.knockout).get(matchId);
+      if (!latest || participants?.homeId !== homeId || participants?.awayId !== awayId ||
+        latest.round !== match?.round || (activeRound === 3 && !isThirdRoundAvailable(latest))) {
+        throw new Error("CUP_MATCH_CHANGED");
+      }
+      const score = getCupRoundScore(latest, activeRound);
+      const result = change(score);
+      if (result === score) return current;
+      const changes = recordCupRound(latest, result, homeId, awayId);
+      return { ...current, matches: updateCupMatch(current.matches, matchId, changes, current.knockout) };
+    });
   };
 
   if (!canEdit) {
@@ -70,7 +82,7 @@ export function CupGame({ cup, matchId, canEdit, onSave }: {
       return <h1 className="grid min-h-dvh place-items-center bg-[#0c3874] p-4 text-center text-2xl font-semibold text-white">Pertandingan tidak ditemukan</h1>;
     }
 
-    const score = getRoundScore(match, activeRound);
+    const score = getCupRoundScore(match, activeRound);
     const visibleSets = rounds.some((round) => round.round === 1 && cupRoundWinner(round)) ? sets : undefined;
     const controlClass = "size-11 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:ring-blue-200 [&_svg]:size-6";
     return (
@@ -213,12 +225,8 @@ function TeamName({ name }: { name: string }) {
   );
 }
 
-function getRoundScore(match: CupMatch, round: number): CupRoundScore {
-  const rounds = match.roundScores ?? [];
-  const saved = rounds.find((item) => item.round === round);
-  if (saved) return saved;
-  const legacy = round === 1 && rounds.length === 0 ? /^(\d+)\s*[-–—:]\s*(\d+)$/.exec(match.score.trim()) : null;
-  return { round, home: Number(legacy?.[1] ?? 0), away: Number(legacy?.[2] ?? 0), winner: null };
+function isThirdRoundAvailable(match: CupMatch) {
+  return match.score === "1–1" || Boolean(match.roundScores?.some((item) => item.round === 3));
 }
 
 function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPicker, onSelectRound, onSave }: {
@@ -230,11 +238,10 @@ function GameRounds({ match, groupStage, roundNumber, home, away, sets, colorPic
   match: CupMatch;
   home: string;
   away: string;
-  onSave?: (result: CupRoundScore) => void;
+  onSave?: (change: RoundChange) => void;
 }) {
-  const rounds = match.roundScores ?? [];
-  const thirdRoundAvailable = match.score === "1–1" || rounds.some((item) => item.round === 3);
-  const values = getRoundScore(match, roundNumber);
+  const thirdRoundAvailable = isThirdRoundAvailable(match);
+  const values = getCupRoundScore(match, roundNumber);
 
   return (
     <>
@@ -269,18 +276,20 @@ function GameScore({ home, away, sets, score, onSave }: {
   home: string;
   away: string;
   score: CupRoundScore;
-  onSave?: (result: CupRoundScore) => void;
+  onSave?: (change: RoundChange) => void;
 }) {
   const teams = [{ side: "home", name: home }, { side: "away", name: away }] as const;
   const leader = score.home === score.away ? null : score.home > score.away ? "home" : "away";
   const winner = cupRoundWinner(score);
   const scoreButtonClass = "row-start-1 h-20 w-[clamp(4.25rem,22vw,7rem)] rounded-xl sm:size-[4.5rem] sm:rounded-full";
-  const changeScore = (side: "home" | "away", amount: number) => {
-    const next = { ...score, [side]: score[side] + amount, winner };
+  const changeScore = (side: "home" | "away", amount: number) => onSave?.((current) => {
+    const points = current[side] + amount;
+    if (points < 0 || !Number.isSafeInteger(points)) return current;
+    const next = { ...current, [side]: points, winner: cupRoundWinner(current) };
     if (amount > 0) next.lastScoringSide = side;
     if (next.home === 0 && next.away === 0) delete next.lastScoringSide;
-    onSave?.({ ...next, winner: cupRoundWinner(next) });
-  };
+    return { ...next, winner: cupRoundWinner(next) };
+  });
 
   return (
     <>
@@ -312,7 +321,11 @@ function GameScore({ home, away, sets, score, onSave }: {
       </div>
       {onSave && <div className="mt-5 grid grid-cols-2 items-center gap-2 border-t border-slate-200 pt-5 sm:flex sm:flex-wrap sm:gap-3">
         <Button type="button" disabled={!leader || winner === leader} className="h-12 w-full bg-green-700 px-4 text-white hover:bg-green-800 sm:w-auto sm:px-6"
-          onClick={() => onSave({ ...score, winner: leader })}>
+          onClick={() => onSave((current) => {
+            const currentLeader = Math.sign(current.home - current.away);
+            if (currentLeader !== (leader === "home" ? 1 : -1)) throw new Error("CUP_MATCH_CHANGED");
+            return { ...current, winner: leader };
+          })}>
           Set Winner
         </Button>
         {winner && <p className="text-sm font-semibold text-green-700 max-sm:col-span-2 max-sm:row-start-2">Round winner: {winner === "home" ? home : away}</p>}
@@ -333,7 +346,7 @@ function GameScore({ home, away, sets, score, onSave }: {
               <div className="mt-5 flex flex-wrap justify-end gap-2">
                 <AlertDialog.Close render={<Button type="button" variant="outline" className="min-h-11" />}>Batal</AlertDialog.Close>
                 <AlertDialog.Close render={<Button type="button" variant="destructive" className="min-h-11" />}
-                  onClick={() => onSave({ round: score.round, home: 0, away: 0, winner: null })}>
+                  onClick={() => onSave((current) => ({ round: current.round, home: 0, away: 0, winner: null }))}>
                   Reset skor
                 </AlertDialog.Close>
               </div>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { CupGame } from "@/components/features/cup/cup-game";
 import { useClubPage } from "@/components/site/club-page-context";
-import { databaseEnabled, liveCupChannel, loadLiveCup, type LiveCupUpdate } from "@/lib/database";
+import { databaseEnabled, liveCupChannel, loadLiveCup, subscribeToLiveCup, type LiveCupUpdate } from "@/lib/database";
 import { loadData } from "@/lib/storage";
 import type { CupData } from "@/lib/types";
 
@@ -25,32 +25,46 @@ export default function CupGamePage() {
     let latestVersion = -Infinity;
     const acceptUpdate = ({ cup, version }: LiveCupUpdate) => {
       const timestamp = Date.parse(version);
-      if (!active || timestamp < latestVersion) return;
+      if (!active || timestamp <= latestVersion) return;
       latestVersion = timestamp;
       setLiveCup(cup);
     };
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(liveCupChannel) : null;
     if (channel) channel.onmessage = (event: MessageEvent<LiveCupUpdate>) => acceptUpdate(event.data);
-    let nextCheck: number;
-    let request: AbortController;
+    let nextCheck: number | undefined;
+    let request: AbortController | undefined;
+    let refreshPending = false;
     const refresh = async () => {
-      request = new AbortController();
-      const timeout = window.setTimeout(() => request.abort(), 8000);
+      if (!active) return;
+      if (request) {
+        refreshPending = true;
+        return;
+      }
+      window.clearTimeout(nextCheck);
+      const controller = new AbortController();
+      request = controller;
+      const timeout = window.setTimeout(() => controller.abort(), 8000);
       try {
-        const update = await loadLiveCup(request.signal);
+        const update = await loadLiveCup(controller.signal);
         if (update) acceptUpdate(update);
       } catch {
         // Keep the last successful score visible while the connection recovers.
       } finally {
         window.clearTimeout(timeout);
-        if (active) nextCheck = window.setTimeout(refresh, 1500);
+        request = undefined;
+        if (active) {
+          nextCheck = window.setTimeout(refresh, refreshPending ? 0 : 1500);
+          refreshPending = false;
+        }
       }
     };
     void refresh();
+    const unsubscribe = subscribeToLiveCup(() => { void refresh(); });
     return () => {
       active = false;
       channel?.close();
-      request.abort();
+      unsubscribe();
+      request?.abort();
       window.clearTimeout(nextCheck);
     };
   }, [props.canEdit]);

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useParams, usePathname, useRouter } from "next/navigation";
 import type {
   CupData,
+  ClubData,
   Expense,
   Member,
   Payment,
@@ -15,7 +16,7 @@ import {
   loadData,
   saveData,
 } from "@/lib/storage";
-import { databaseEnabled, liveCupChannel, loadClubData, saveClubData, type LiveCupUpdate } from "@/lib/database";
+import { databaseEnabled, liveCupChannel, loadClubData, saveClubData, saveCupChange, type LiveCupUpdate } from "@/lib/database";
 import { sessionHasPayments } from "@/lib/calculations";
 import { todayJakarta, uid } from "@/components/features/shared";
 import { SiteHeader } from "@/components/site/site-header";
@@ -36,6 +37,14 @@ import { AdminLoginSheet } from "@/components/features/auth/admin-login-sheet";
 import { EMPTY_CUP } from "@/components/features/cup/cup-view";
 
 const ADMIN_SESSION_KEY = "pb-rutinan-rabu-admin";
+type CupChange = (cup: CupData) => CupData;
+
+function publishCup(update: LiveCupUpdate) {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel(liveCupChannel);
+  channel.postMessage(update);
+  channel.close();
+}
 
 type SheetName =
   | "session"
@@ -104,9 +113,9 @@ export default function ClubApp({ children }: { children: ReactNode }) {
     [error, setError] = useState(""),
     [toast, setToast] = useState("");
   const remoteWritableRef = useRef(false);
-  const skipInitialSaveRef = useRef(true);
-  const previousCupRef = useRef<CupData | undefined>(undefined);
-  const saveTimeRef = useRef(0);
+  const previousDataRef = useRef<ClubData | null>(null);
+  const syncedCupRef = useRef<CupData | undefined>(undefined);
+  const [pendingCupChanges, setPendingCupChanges] = useState<CupChange[]>([]);
   useEffect(() => {
     const timer = window.setTimeout(
       () => {
@@ -182,23 +191,19 @@ export default function ClubApp({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    const cupChanged = previousCupRef.current !== data.cup;
-    previousCupRef.current = data.cup;
-    if (skipInitialSaveRef.current) {
-      skipInitialSaveRef.current = false;
-      return;
-    }
+    const previous = previousDataRef.current;
+    previousDataRef.current = data;
+    if (!previous || previous === data) return;
     saveData(data);
-    saveTimeRef.current = Math.max(Date.now(), saveTimeRef.current + 1);
-    const version = new Date(saveTimeRef.current).toISOString();
-    if (cupChanged && data.cup && typeof BroadcastChannel !== "undefined") {
-      const channel = new BroadcastChannel(liveCupChannel);
-      const update: LiveCupUpdate = { cup: data.cup, version };
-      channel.postMessage(update);
-      channel.close();
-    }
     if (!remoteWritableRef.current) return;
-    void saveClubData(data, version).catch((saveError: unknown) => {
+    const baseline = syncedCupRef.current ? { ...previous, cup: syncedCupRef.current } : previous;
+    syncedCupRef.current = undefined;
+    if (Object.keys(data).every((key) => data[key as keyof ClubData] === baseline[key as keyof ClubData])) return;
+    void saveClubData(baseline, data).then((saved) => {
+      if (baseline.cup !== data.cup && saved.data.cup) {
+        publishCup({ cup: saved.data.cup, version: saved.version });
+      }
+    }).catch((saveError: unknown) => {
       setToast(
         saveError instanceof Error &&
           saveError.message === "REMOTE_DATA_CHANGED"
@@ -483,6 +488,32 @@ export default function ClubApp({ children }: { children: ReactNode }) {
     setData((current) => ({ ...current, cup }));
     if (announce) setToast("Data cup disimpan");
   };
+  const updateCupGame = (change: CupChange, announce = false) => {
+    if (!ready || !isAdmin) return;
+    if (!databaseEnabled) {
+      setData((current) => current.cup ? { ...current, cup: change(current.cup) } : current);
+      if (announce) setToast("Data cup disimpan");
+      return;
+    }
+    if (!remoteWritableRef.current) {
+      setToast("Database tidak tersedia. Skor belum tersimpan.");
+      return;
+    }
+    setPendingCupChanges((pending) => [...pending, change]);
+    const removePending = () => setPendingCupChanges((pending) => pending.filter((item) => item !== change));
+    void saveCupChange(change).then((update) => {
+      syncedCupRef.current = update.cup;
+      setData((current) => ({ ...current, cup: update.cup }));
+      removePending();
+      publishCup(update);
+      if (announce) setToast("Data cup disimpan");
+    }, (cause: unknown) => {
+      removePending();
+      setToast(cause instanceof Error && cause.message === "CUP_MATCH_CHANGED"
+        ? "Pertandingan berubah di perangkat lain. Muat ulang untuk melihat skor terbaru."
+        : "Skor belum tersimpan. Periksa koneksi dan muat ulang skor.");
+    });
+  };
   const filter = selection.route === pathname ? selection.value : "Semua";
   const setFilter = (value: "Semua" | TrainingType) => setSelection({ route: pathname, value });
   const canEdit = ready && isAdmin;
@@ -527,7 +558,13 @@ export default function ClubApp({ children }: { children: ReactNode }) {
         setSheet("deleteMember");
       }),
     },
-    cup: { cup: data.cup ?? EMPTY_CUP, canEdit, onSave: saveCup },
+    cup: { cup: pendingCupChanges.reduce((cup, change) => {
+      try {
+        return change(cup);
+      } catch {
+        return cup;
+      }
+    }, data.cup ?? EMPTY_CUP), canEdit, onSave: saveCup, onGameChange: updateCupGame },
   };
 
   if (matchId && !isAdmin) {

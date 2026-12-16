@@ -94,6 +94,14 @@ export function cupRoundWinner(round: CupRoundScore): "home" | "away" | null {
   return round.winner === undefined || round.winner === leader ? leader : null;
 }
 
+export function getCupRoundScore(match: CupMatch, round: number): CupRoundScore {
+  const rounds = match.roundScores ?? [];
+  const saved = rounds.find((item) => item.round === round);
+  if (saved) return saved;
+  const legacy = round === 1 && rounds.length === 0 ? /^(\d+)\s*[-–—:]\s*(\d+)$/.exec(match.score.trim()) : null;
+  return { round, home: Number(legacy?.[1] ?? 0), away: Number(legacy?.[2] ?? 0), winner: null };
+}
+
 export function recordCupRound(match: CupMatch, result: CupRoundScore, homeId: string, awayId: string) {
   const groupStage = isCupGroupStage(match);
   const winsRequired = groupStage ? 1 : 2;
