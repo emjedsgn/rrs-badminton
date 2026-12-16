@@ -74,8 +74,8 @@ export function SiteHeader({
             </Button>
           </nav>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Button type="button" variant="ghost" size="icon" aria-label="Pasang aplikasi" title="Pasang aplikasi" onClick={onInstall} className="hidden hover:bg-slate-100 hover:text-slate-900 sm:inline-flex">
-              <Download />
+            <Button type="button" variant="secondary" aria-label="Pasang aplikasi" onClick={onInstall} className="hidden h-11 gap-2 bg-slate-100 px-3 sm:inline-flex">
+              <Download aria-hidden="true" /> Pasang
             </Button>
             <Button type="button" variant="secondary" onClick={onAdmin} className="h-11 bg-slate-100 px-3">
               {isAdmin ? "Logout" : "Login"}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { clubName } from "@/components/site/navigation";
 import { Button } from "@/components/ui/button";
-import { Apple, Download, Smartphone, X } from "lucide-react";
+import { Download, Share, Smartphone, Tablet, X } from "lucide-react";
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -91,7 +92,7 @@ export function InstallAppSheet({
         </div>
         <h2 className="text-center text-2xl font-bold">Pasang Aplikasi</h2>
         <p className="mx-auto mt-2 max-w-[320px] text-center text-sm leading-5 text-[#6f6f6f]">
-          Tambahkan PB Rutinan Rabu ke layar utama agar lebih mudah dibuka.
+          Tambahkan {clubName} ke layar utama agar lebih mudah dibuka.
         </p>
 
         {installed ? (
@@ -110,16 +111,26 @@ export function InstallAppSheet({
         ) : null}
 
         {installError && <p role="status" className="mt-4 text-center text-sm text-slate-600">Gunakan menu browser untuk memasang aplikasi.</p>}
+        {!installed && !window.isSecureContext && (
+          <p role="status" className="mt-4 text-center text-sm text-slate-600">
+            Buka situs melalui alamat HTTPS untuk memasang aplikasi di tablet.
+          </p>
+        )}
         {!installed && <div className="mt-6 grid gap-3">
           <Instruction
-            icon={<AndroidIcon />}
-            title="Android (Chrome)"
-            text='Ketuk menu ⋮, lalu pilih “Tambahkan ke layar utama” atau “Instal aplikasi”.'
+            icon={<Share size={23} />}
+            title="iPad dan iPhone (Safari)"
+            text='Ketuk Bagikan, lalu pilih “Tambahkan ke Layar Utama”. Jika ada, aktifkan “Buka sebagai App Web”, lalu ketuk Tambah.'
           />
           <Instruction
-            icon={<Apple size={23} strokeWidth={2.25} />}
-            title="iPhone (Safari)"
-            text='Ketuk Bagikan, lalu pilih “Tambahkan ke Layar Utama” dan tekan Tambah.'
+            icon={<Tablet size={23} />}
+            title="Samsung Galaxy Tab (Samsung Internet)"
+            text='Buka menu ☰, pilih “Tambahkan halaman ke”, lalu pilih “Layar depan”. Jika browser menawarkan “Instal aplikasi”, pilih opsi itu.'
+          />
+          <Instruction
+            icon={<AndroidIcon />}
+            title="Tablet dan ponsel Android (Chrome)"
+            text='Ketuk menu ⋮, lalu pilih “Tambahkan ke layar utama” atau “Instal aplikasi”.'
           />
           <Instruction
             icon={<Download size={23} />}
