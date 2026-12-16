@@ -281,15 +281,19 @@ function GameScore({ home, away, sets, score, onSave }: {
   const teams = [{ side: "home", name: home }, { side: "away", name: away }] as const;
   const leader = score.home === score.away ? null : score.home > score.away ? "home" : "away";
   const winner = cupRoundWinner(score);
-  const scoreButtonClass = "row-start-1 h-20 w-[clamp(4.25rem,22vw,7rem)] rounded-xl sm:size-[4.5rem] sm:rounded-full";
-  const changeScore = (side: "home" | "away", amount: number) => onSave?.((current) => {
-    const points = current[side] + amount;
-    if (points < 0 || !Number.isSafeInteger(points)) return current;
-    const next = { ...current, [side]: points, winner: cupRoundWinner(current) };
-    if (amount > 0) next.lastScoringSide = side;
-    if (next.home === 0 && next.away === 0) delete next.lastScoringSide;
-    return { ...next, winner: cupRoundWinner(next) };
-  });
+  const scoreButtonClass = "row-start-1 h-20 w-[clamp(4.25rem,22vw,7rem)] rounded-xl sm:h-[5.25rem] sm:w-[clamp(6rem,10vw,8rem)] lg:h-24 xl:pointer-fine:size-[4.5rem] xl:pointer-fine:rounded-full";
+  const changeScore = (side: "home" | "away", amount: number) => {
+    if (!onSave) return;
+    onSave((current) => {
+      const points = current[side] + amount;
+      if (points < 0 || !Number.isSafeInteger(points)) return current;
+      const next = { ...current, [side]: points, winner: cupRoundWinner(current) };
+      if (amount > 0) next.lastScoringSide = side;
+      if (next.home === 0 && next.away === 0) delete next.lastScoringSide;
+      return { ...next, winner: cupRoundWinner(next) };
+    });
+    navigator.vibrate?.(15);
+  };
 
   return (
     <>
@@ -300,14 +304,14 @@ function GameScore({ home, away, sets, score, onSave }: {
               <p className="min-w-0 truncate" title={name}>{name}</p>
               <span className="shrink-0 lining-nums tabular-nums">{sets[side]}<span className="sr-only"> set dimenangkan</span></span>
             </div>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 px-3 py-6 sm:gap-4 sm:px-5 sm:py-10">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 px-3 py-6 sm:gap-4 sm:px-5 sm:py-10 md:max-lg:gap-2 md:max-lg:px-3">
               {onSave && <Button type="button" variant="destructive" size="icon-lg" aria-label={`Kurangi skor ${name}`}
                 className={`col-start-1 bg-red-700 text-white hover:bg-red-800 ${scoreButtonClass}`}
                 disabled={score[side] === 0} onClick={() => changeScore(side, -1)}>
                 <Minus aria-hidden="true" className="size-8 sm:size-9" />
               </Button>}
               <output aria-label={`Skor ${name}`}
-                className="col-start-2 row-start-1 wrap-anywhere text-center text-5xl leading-none font-bold lining-nums tabular-nums max-[359px]:text-4xl sm:text-7xl">
+                className="col-start-2 row-start-1 wrap-anywhere text-center text-5xl leading-none font-bold lining-nums tabular-nums max-[359px]:text-4xl sm:text-7xl md:max-lg:text-6xl">
                 {score[side]}
               </output>
               {onSave && <Button type="button" size="icon-lg" aria-label={`Tambah skor ${name}`}
