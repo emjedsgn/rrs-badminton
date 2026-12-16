@@ -281,7 +281,7 @@ function GameScore({ home, away, sets, score, onSave }: {
   const teams = [{ side: "home", name: home }, { side: "away", name: away }] as const;
   const leader = score.home === score.away ? null : score.home > score.away ? "home" : "away";
   const winner = cupRoundWinner(score);
-  const scoreButtonClass = "row-start-1 h-20 w-[clamp(4.25rem,22vw,7rem)] rounded-xl sm:h-[5.25rem] sm:w-[clamp(6rem,10vw,8rem)] lg:h-24 xl:pointer-fine:size-[4.5rem] xl:pointer-fine:rounded-full";
+  const scoreButtonClass = "row-start-1 h-20 w-[clamp(4.25rem,22vw,7rem)] rounded-xl sm:h-[5.25rem] sm:w-[clamp(6rem,10vw,8rem)] lg:h-24";
   const changeScore = (side: "home" | "away", amount: number) => {
     if (!onSave) return;
     onSave((current) => {
