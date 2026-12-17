@@ -16,6 +16,7 @@ const scoreboardThemes = {
     background: "bg-[#0c3874]",
     awayBackground: "bg-[#082b5c]",
     foreground: "text-white",
+    clubLogo: "/scoreboard-rrs-club.png",
     cupLogo: "/scoreboard-veteran-cup-red.png",
   },
   red: {
@@ -23,9 +24,12 @@ const scoreboardThemes = {
     background: "bg-[#AFD4FD]",
     awayBackground: "bg-[#A4CBF6]",
     foreground: "text-[#042A5E]",
-    cupLogo: "/scoreboard-veteran-cup-blue.png",
+    clubLogo: "/scoreboard-rrs-club-sky.png",
+    cupLogo: "/scoreboard-veteran-cup-sky.png",
   },
-} satisfies Record<ScoreboardTheme, { label: string; background: string; awayBackground: string; foreground: string; cupLogo: string }>;
+} satisfies Record<ScoreboardTheme, { label: string; background: string; awayBackground: string; foreground: string; clubLogo: string; cupLogo: string }>;
+
+const sponsorNames = "Ternak Raket, Ultras, Allia Tour, Ayam Goreng Balai Kota, Rumah Gigi Keluarga, Badminkids, dan Nana";
 
 type RoundChange = (score: CupRoundScore) => CupRoundScore;
 
@@ -101,7 +105,7 @@ export function CupGame({ cup, matchId, canEdit, onGameChange, gameSavePending }
     return (
       <section className={`flex h-dvh flex-col overflow-hidden pt-3 font-sans sm:pt-4 ${colors.background} ${colors.foreground}`} aria-labelledby="live-round">
         <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 px-4 sm:gap-4 sm:px-8 lg:px-14">
-          <Image src="/scoreboard-rrs-club.png" alt="RRS Badminton Club" width={504} height={504} unoptimized
+          <Image src={colors.clubLogo} alt="RRS Badminton Club" width={504} height={504} unoptimized
             className="h-auto w-[clamp(2rem,min(11vw,8dvh),5rem)]" />
           <div className="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center">
             <Link href={clubPages["About Cup"]} aria-label="Kembali ke bagan pertandingan" title="Kembali ke bagan pertandingan"
@@ -162,9 +166,13 @@ export function CupGame({ cup, matchId, canEdit, onGameChange, gameSavePending }
           ))}
         </dl>
         <footer className={`flex shrink-0 justify-center border-t border-current/20 px-4 py-2 sm:px-8 lg:px-14 ${colors.awayBackground}`}>
-          <Image src="/cup-sponsors.png" width={3652} height={245} unoptimized
-            alt="Ternak Raket, Ultras, Allia Tour, Ayam Goreng Balai Kota, Rumah Gigi Keluarga, Badminkids, dan Nana"
-            className={`h-auto max-h-[9dvh] w-full max-w-5xl object-contain ${theme === "red" ? "brightness-0 opacity-80" : ""}`} />
+          {theme === "red" ? (
+            <div role="img" aria-label={sponsorNames}
+              className="aspect-[3652/245] max-h-[9dvh] w-full max-w-5xl bg-[#08397C] mask-[url(/cup-sponsors.png)] mask-contain mask-center mask-no-repeat" />
+          ) : (
+            <Image src="/cup-sponsors.png" width={3652} height={245} unoptimized alt={sponsorNames}
+              className="h-auto max-h-[9dvh] w-full max-w-5xl object-contain" />
+          )}
         </footer>
       </section>
     );
